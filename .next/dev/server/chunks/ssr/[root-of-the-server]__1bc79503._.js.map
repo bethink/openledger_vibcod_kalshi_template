@@ -1,6 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 28, "column": 0}, "map": {"version":3,"sources":["file:///Users/harish/Documents/WORK/openledger_vibcod_kalshi_template/components/session-provider.tsx"],"sourcesContent":["'use client'\n\nimport { SessionProvider as NextAuthSessionProvider } from 'next-auth/react'\nimport { ReactNode } from 'react'\n\ninterface SessionProviderProps {\n  children: ReactNode\n}\n\nexport function SessionProvider({ children }: SessionProviderProps) {\n  return <NextAuthSessionProvider>{children}</NextAuthSessionProvider>\n}\n"],"names":[],"mappings":";;;;;AAEA;AAFA;;;AASO,SAAS,gBAAgB,EAAE,QAAQ,EAAwB;IAChE,qBAAO,8WAAC,gZAAuB;kBAAE;;;;;;AACnC"}}]
-}

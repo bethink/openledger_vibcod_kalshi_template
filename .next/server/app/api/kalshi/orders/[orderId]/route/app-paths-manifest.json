@@ -1,3 +1,0 @@
-{
-  "/api/kalshi/orders/[orderId]/route": "app/api/kalshi/orders/[orderId]/route.js"
-}
