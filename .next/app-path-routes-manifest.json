@@ -1,0 +1,12 @@
+{
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/api/auth/[...nextauth]/route": "/api/auth/[...nextauth]",
+  "/api/events/route": "/api/events",
+  "/api/kalshi/balance/route": "/api/kalshi/balance",
+  "/api/kalshi/orders/[orderId]/route": "/api/kalshi/orders/[orderId]",
+  "/api/kalshi/orders/route": "/api/kalshi/orders",
+  "/api/kalshi/positions/route": "/api/kalshi/positions",
+  "/page": "/",
+  "/portfolio/page": "/portfolio"
+}

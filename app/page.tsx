@@ -22,12 +22,14 @@ interface Market {
   volume_fp: string
   last_price: number
   event_ticker: string
+  image_url?: string
 }
 
 interface Event {
   event_ticker: string
   category: string
   markets: Market[]
+  image_url?: string
 }
 
 interface ApiResponse {
@@ -74,16 +76,16 @@ export default function HomePage() {
   // Transform API data to match MarketCard props
   const transformedMarkets = events.flatMap((event) =>
     event.markets.map((market) => ({
-      image: '/placeholder.svg',
+      image: market.image_url || event.image_url || '/placeholder.svg',
       title: market.title,
       outcomes: [
         {
           title: market.yes_sub_title || 'Yes',
-          percentage: Math.round(market.yes_bid * 100),
+          percentage: Math.round(market.yes_bid),
         },
         {
           title: market.no_sub_title || 'No',
-          percentage: Math.round(market.no_bid * 100),
+          percentage: Math.round(market.no_bid),
         },
       ],
       volume: `$${Number(market.volume_fp || market.volume).toLocaleString()}`,

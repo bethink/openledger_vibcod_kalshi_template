@@ -95,6 +95,7 @@ interface Market {
   yes_bid: number
   yes_bid_dollars: string
   yes_sub_title: string
+  image_url?: string // Added for market images from metadata
 }
 
 interface Event {
@@ -103,6 +104,44 @@ interface Event {
   collateral_return_type: string
   event_ticker: string
   markets: Market[]
+  image_url?: string // Added for event images from metadata
+}
+
+// Metadata API interfaces
+interface MarketMetadata {
+  market_ticker: string
+  image_url: string
+  color_code: string
+}
+
+interface EventMetadata {
+  image_url: string
+  featured_image_url?: string
+  market_details: MarketMetadata[]
+  settlement_sources?: Array<{ name?: string; url?: string }>
+  competition?: string | null
+  competition_scope?: string | null
+}
+
+/**
+ * Fetch metadata for a specific event including image URLs
+ */
+async function fetchEventMetadata(eventTicker: string): Promise<EventMetadata | null> {
+  try {
+    const metadataUrl = `${KALSHI_BASE_URL}/events/${encodeURIComponent(eventTicker)}/metadata`
+    const response = await fetch(metadataUrl)
+
+    if (!response.ok) {
+      console.log("[v0] Metadata fetch failed for", eventTicker, ":", response.status)
+      return null
+    }
+
+    const metadata: EventMetadata = await response.json()
+    return metadata
+  } catch (error) {
+    console.log("[v0] Error fetching metadata for", eventTicker, ":", error)
+    return null
+  }
 }
 
 export async function fetchKalshiEvents() {
@@ -112,15 +151,15 @@ export async function fetchKalshiEvents() {
   // Iterate through each category and tags
   for (const [category, tags] of Object.entries(CATEGORY_TAGS)) {
     console.log("[v0] Fetching series for category:", category, "tags:", tags)
-    
+
     try {
       // Fetch series for this category and tags
       const seriesUrl = `${KALSHI_BASE_URL}/series?category=${encodeURIComponent(
         category
       )}&tags=${encodeURIComponent(tags)}&include_product_metadata=true&include_volume=true`
-      
+
       const seriesResponse = await fetch(seriesUrl)
-      
+
       if (!seriesResponse.ok) {
         console.log("[v0] Series fetch failed:", seriesResponse.status)
         continue
@@ -128,7 +167,7 @@ export async function fetchKalshiEvents() {
 
       const seriesData = await seriesResponse.json()
       const series: Series[] = seriesData.series || []
-      
+
       console.log("[v0] Found", series.length, "series for", category)
 
       // For each series, fetch events
@@ -140,9 +179,9 @@ export async function fetchKalshiEvents() {
           const eventsUrl = `${KALSHI_BASE_URL}/events?limit=200&series_ticker=${encodeURIComponent(
             seriesTicker
           )}&with_nested_markets=true&with_milestones=true`
-          
+
           const eventsResponse = await fetch(eventsUrl)
-          
+
           if (!eventsResponse.ok) {
             console.log("[v0] Events fetch failed for", seriesTicker, ":", eventsResponse.status)
             continue
@@ -150,9 +189,41 @@ export async function fetchKalshiEvents() {
 
           const eventsData = await eventsResponse.json()
           const events: Event[] = eventsData.events || []
-          
+
           console.log("[v0] Found", events.length, "events for series", seriesTicker)
-          
+
+          // Fetch metadata for each event to get image URLs
+          for (const event of events) {
+            const metadata = await fetchEventMetadata(event.event_ticker)
+
+            if (metadata) {
+              // Add event-level image
+              event.image_url = metadata.image_url
+
+              // Map market images from metadata to markets
+              // Note: Only use market images if they're NOT generic fallback icons
+              // Generic fallbacks are at: kalshi-fallback-images.s3.amazonaws.com/structured_icons/
+              if (metadata.market_details && event.markets) {
+                const imageMap = new Map<string, string>()
+                for (const marketDetail of metadata.market_details) {
+                  // Only use market image if it's not a generic fallback icon
+                  const isGenericFallback = marketDetail.image_url.includes('kalshi-fallback-images')
+                  if (!isGenericFallback && marketDetail.image_url) {
+                    imageMap.set(marketDetail.market_ticker, marketDetail.image_url)
+                  }
+                }
+
+                // Enrich markets with their image URLs (only non-generic ones)
+                for (const market of event.markets) {
+                  const imageUrl = imageMap.get(market.ticker)
+                  if (imageUrl) {
+                    market.image_url = imageUrl
+                  }
+                }
+              }
+            }
+          }
+
           // Add all events to the aggregate array
           allEvents.push(...events)
         } catch (error) {
